@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数字图像处理 · 实验底层原理全景指南</title>
+
+<meta name="generator" content="ARIS render-html (academic, v1)">
+<meta name="aris:source-path" content="docs/实验原理全景指南.md">
+<meta name="aris:source-sha256" content="e5a731eaa7516d0ac983af51cf3abb71b29fb548b439e286b8a46a0e0672a63b">
+<meta name="aris:generated-at" content="2026-11-26 14:35 UTC">
+
+<!-- MathJax 3 -->
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+
+<!-- highlight.js -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-light.min.css">
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded', () => hljs.highlightAll());</script>
+
+
+<style>
+:root {
+  --bg: #fdfcf7;
+  --bg-soft: #f4f1ea;
+  --bg-code: #f8f5ec;
+  --ink: #1a1a1a;
+  --ink-soft: #4a4a4a;
+  --ink-muted: #6b6b6b;
+  --primary: #1a4a8c;
+  --primary-soft: #2d6cb8;
+  --accent: #b8390e;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --info-bg: #dbeafe;
+  --good-bg: #d1fae5;
+  --good: #065f46;
+  --bad-bg: #fee2e2;
+  --bad: #991b1b;
+  --border: #d6d0c0;
+  --border-soft: #e8e3d5;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: "Source Serif Pro", "Source Serif 4", "Crimson Pro", "Georgia", "Songti SC", "STSong", serif;
+  line-height: 1.65;
+  color: var(--ink);
+  background: var(--bg);
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+}
+
+.layout {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 48px;
+  padding: 40px 32px;
+}
+
+nav.toc {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  font-size: 13px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border-right: 1px solid var(--border-soft);
+  padding-right: 16px;
+}
+nav.toc h3 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+nav.toc ol { list-style: none; padding: 0; margin: 0; counter-reset: toc; }
+nav.toc ol li { margin: 5px 0; counter-increment: toc; }
+nav.toc ol li::before { content: counter(toc) ". "; color: var(--ink-muted); margin-right: 4px; }
+nav.toc a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 1px dotted transparent;
+}
+nav.toc a:hover { color: var(--primary); border-bottom-color: var(--primary); }
+nav.toc ul { list-style: none; padding-left: 14px; margin: 3px 0; font-size: 12px; }
+nav.toc ul li::before { content: "→ "; color: var(--border); }
+
+main { min-width: 0; }
+
+header.hero {
+  border-bottom: 3px double var(--primary);
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+}
+header.hero .eyebrow {
+  color: var(--accent);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+body.aris-blog header.hero .eyebrow {
+  font-family: inherit;
+  color: var(--ink-muted);
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-weight: 400;
+}
+header.hero h1 {
+  font-size: 32px;
+  line-height: 1.2;
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+header.hero .subtitle {
+  font-size: 16px;
+  color: var(--ink-soft);
+  margin: 0 0 8px;
+  font-style: italic;
+}
+header.hero .byline {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 0 0 20px;
+}
+header.hero .byline strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+header.hero .meta {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-muted);
+  border-top: 1px solid var(--border-soft);
+  padding-top: 14px;
+}
+header.hero .meta span strong { color: var(--ink-soft); }
+header.hero .meta code {
+  font-family: "JetBrains Mono", "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 11px;
+  background: var(--bg-soft);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border-soft);
+}
+
+h2 {
+  font-size: 24px;
+  margin: 44px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  font-weight: 700;
+}
+h2 .num { color: var(--primary); font-weight: 600; margin-right: 8px; }
+h3 { font-size: 19px; margin: 28px 0 10px; color: var(--primary); font-weight: 600; }
+h4 { font-size: 16px; margin: 20px 0 8px; color: var(--ink); font-weight: 600; }
+
+p { margin: 10px 0; }
+ul, ol { padding-left: 22px; margin: 10px 0; }
+ul li, ol li { margin: 4px 0; }
+ul li::marker { color: var(--primary); }
+
+strong { color: var(--accent); font-weight: 600; }
+em { color: var(--ink-soft); }
+
+a { color: var(--primary); }
+a:hover { color: var(--accent); }
+
+code:not(.hljs) {
+  font-family: "JetBrains Mono", "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.86em;
+  background: var(--bg-code);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border-soft);
+  color: var(--accent);
+}
+
+pre {
+  background: #fafaf6;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  padding: 0;
+  overflow-x: auto;
+  border-radius: 4px;
+  margin: 14px 0;
+}
+pre code, pre code.hljs {
+  background: transparent !important;
+  display: block;
+  padding: 14px 18px !important;
+  font-size: 13px;
+  line-height: 1.55;
+  font-family: "JetBrains Mono", "SF Mono", "Menlo", monospace;
+  color: var(--ink);
+}
+pre.diagram {
+  background: #f9f6ed;
+  border-left: 4px solid var(--accent);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.callout {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-radius: 4px;
+  border-left: 4px solid;
+  font-size: 15px;
+}
+.callout-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.callout-info { background: var(--info-bg); border-left-color: var(--primary); }
+.callout-info .callout-title { color: var(--primary); }
+.callout-warn { background: var(--warn-bg); border-left-color: var(--warn); }
+.callout-warn .callout-title { color: var(--warn); }
+.callout-good { background: var(--good-bg); border-left-color: var(--good); }
+.callout-good .callout-title { color: var(--good); }
+.callout-bad { background: var(--bad-bg); border-left-color: var(--bad); }
+.callout-bad .callout-title { color: var(--bad); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+thead { background: var(--primary); color: white; }
+th, td {
+  text-align: left;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: top;
+}
+th { font-weight: 600; font-size: 13px; letter-spacing: 0.02em; }
+tr:last-child td { border-bottom: none; }
+tbody tr:nth-child(even) { background: var(--bg-soft); }
+
+details.qa, details {
+  background: white;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  margin: 10px 0;
+  padding: 0;
+}
+details summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--primary);
+  list-style: none;
+  user-select: none;
+}
+details summary::-webkit-details-marker { display: none; }
+details summary::before {
+  content: "▸ ";
+  margin-right: 4px;
+  display: inline-block;
+  transition: transform 0.15s;
+}
+details[open] summary::before { transform: rotate(90deg); }
+details[open] summary { border-bottom: 1px solid var(--border-soft); }
+details > :not(summary) { padding: 10px 14px; }
+details p:first-of-type { margin-top: 8px; }
+
+mjx-container[display="true"] { margin: 12px 0 !important; }
+
+footer.aris-footer {
+  margin-top: 60px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+footer.aris-footer a { color: var(--ink-muted); border-bottom: 1px dotted var(--border); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; gap: 20px; padding: 20px 16px; }
+  nav.toc {
+    position: static;
+    max-height: none;
+    border-right: none;
+    border-bottom: 1px solid var(--border-soft);
+    padding-right: 0;
+    padding-bottom: 14px;
+  }
+  header.hero h1 { font-size: 24px; }
+  h2 { font-size: 20px; }
+}
+@media print {
+  nav.toc { display: none; }
+  .layout { grid-template-columns: 1fr; padding: 0; }
+  body { background: white; }
+  header.hero { border-bottom-color: var(--ink); }
+  #cite-pop, dialog.lightbox { display: none !important; }
+}
+
+/* --- P0 polish: TOC scrollspy active state ---------------------------- */
+nav.toc a.active {
+  color: var(--accent);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+/* --- P0 polish: Long-code auto-collapse ------------------------------- */
+details.code-card {
+  margin: 14px 0;
+  background: #fafaf6;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 4px;
+}
+details.code-card > summary {
+  cursor: pointer;
+  padding: 8px 14px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-family: "JetBrains Mono", "SF Mono", monospace;
+  list-style: none;
+  user-select: none;
+}
+details.code-card > summary::-webkit-details-marker { display: none; }
+details.code-card > summary::before { content: none; }
+details.code-card > pre {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-left: none;
+  border-radius: 0;
+}
+@media print {
+  details.code-card { border: 1px solid #ccc; background: white; }
+  details.code-card > summary { display: none !important; }
+  details.code-card > pre { border: 1px solid #ddd; border-radius: 4px; background: white; }
+}
+
+/* --- P0 polish: Paper popover ([[ref]] popups) ------------------------ */
+[data-ref] {
+  color: var(--primary);
+  border-bottom: 1px dotted var(--primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+[data-ref]:hover { background: rgba(26, 74, 140, 0.08); }
+#cite-pop {
+  position: fixed;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+  line-height: 1.5;
+  z-index: 1000;
+}
+#cite-pop[hidden] { display: none; }
+#cite-pop .cp-title {
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+  padding-right: 24px;
+}
+#cite-pop .cp-meta {
+  color: var(--ink-muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+#cite-pop .cp-key {
+  color: var(--accent);
+  font-style: italic;
+  margin-bottom: 8px;
+}
+#cite-pop .cp-link {
+  display: inline-block;
+  color: var(--primary);
+  font-weight: 500;
+}
+#cite-pop .cp-close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+
+/* --- P0 polish: Figure lightbox (native <dialog>) --------------------- */
+dialog.lightbox {
+  border: none;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.92);
+  width: 96vw;
+  height: 96vh;
+  max-width: 96vw;
+  max-height: 96vh;
+}
+dialog.lightbox::backdrop { background: rgba(0, 0, 0, 0.92); }
+dialog.lightbox .lb-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  position: relative;
+}
+dialog.lightbox img {
+  max-width: 90vw;
+  max-height: 84vh;
+  object-fit: contain;
+  cursor: zoom-out;
+}
+dialog.lightbox figcaption {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  text-align: center;
+  max-width: 700px;
+}
+dialog.lightbox .lb-close {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+/* --- P0 polish: blog/talk mode active-H2 highlight (opt-in) ----------- */
+body.aris-blog h2 { scroll-margin-top: 24px; }
+body.aris-blog h2.aris-active-h2 {
+  background: linear-gradient(to right, rgba(26, 74, 140, 0.06), transparent);
+  border-radius: 4px;
+  padding-left: 12px;
+  margin-left: -12px;
+}
+</style>
+</head>
+<body class="">
+<div class="layout">
+
+<nav class="toc">
+  <h3>Contents</h3>
+  <ol>
+<li><a href="#阅读约定与符号总表">阅读约定与符号总表</a>
+</li>
+<li><a href="#实验一直方图均衡化与规定化histogram-processing">实验一：直方图均衡化与规定化（Histogram Processing）</a>
+<ul>
+<li><a href="#小白一句话直觉">小白一句话直觉</a></li>
+<li><a href="#核心数学模型与物理意义">核心数学模型与物理意义</a></li>
+<li><a href="#老师答辩高频追问与标准解答">老师答辩高频追问与标准解答</a></li>
+</ul>
+</li>
+<li><a href="#实验二灰度变换与伽马校正power-law--gamma-transformation">实验二：灰度变换与伽马校正（Power-Law / Gamma Transformation）</a>
+<ul>
+<li><a href="#小白一句话直觉-1">小白一句话直觉</a></li>
+<li><a href="#核心数学模型与物理意义-1">核心数学模型与物理意义</a></li>
+<li><a href="#老师答辩高频追问与标准解答-1">老师答辩高频追问与标准解答</a></li>
+</ul>
+</li>
+<li><a href="#实验三空间域噪声去除与平滑滤波spatial-denoising">实验三：空间域噪声去除与平滑滤波（Spatial Denoising）</a>
+<ul>
+<li><a href="#小白一句话直觉-2">小白一句话直觉</a></li>
+<li><a href="#核心数学模型与物理意义-2">核心数学模型与物理意义</a></li>
+<li><a href="#老师答辩高频追问与标准解答-2">老师答辩高频追问与标准解答</a></li>
+</ul>
+</li>
+<li><a href="#实验四空间域图像锐化spatial-image-sharpening">实验四：空间域图像锐化（Spatial Image Sharpening）</a>
+<ul>
+<li><a href="#小白一句话直觉-3">小白一句话直觉</a></li>
+<li><a href="#核心数学模型与物理意义-3">核心数学模型与物理意义</a></li>
+<li><a href="#老师答辩高频追问与标准解答-3">老师答辩高频追问与标准解答</a></li>
+</ul>
+</li>
+<li><a href="#实验五频率域滤波frequency-domain-filtering">实验五：频率域滤波（Frequency Domain Filtering）</a>
+<ul>
+<li><a href="#小白一句话直觉-4">小白一句话直觉</a></li>
+<li><a href="#核心数学模型与物理意义-4">核心数学模型与物理意义</a></li>
+<li><a href="#老师答辩高频追问与标准解答-4">老师答辩高频追问与标准解答</a></li>
+</ul>
+</li>
+<li><a href="#实验六图像退化模型与复原image-degradation--restoration">实验六：图像退化模型与复原（Image Degradation &amp; Restoration）</a>
+<ul>
+<li><a href="#小白一句话直觉-5">小白一句话直觉</a></li>
+<li><a href="#核心数学模型与物理意义-5">核心数学模型与物理意义</a></li>
+<li><a href="#老师答辩高频追问与标准解答-5">老师答辩高频追问与标准解答</a></li>
+</ul>
+</li>
+<li><a href="#实验七彩色空间与肤色分割color-spaces--skin-segmentation">实验七：彩色空间与肤色分割（Color Spaces &amp; Skin Segmentation）</a>
+<ul>
+<li><a href="#小白一句话直觉-6">小白一句话直觉</a></li>
+<li><a href="#核心数学模型与物理意义-6">核心数学模型与物理意义</a></li>
+<li><a href="#老师答辩高频追问与标准解答-6">老师答辩高频追问与标准解答</a></li>
+</ul>
+</li>
+<li><a href="#附录七实验一句话速记">附录：七实验一句话速记</a>
+</li>
+</ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">DIP-Lab · 2026</div>
+  <h1>数字图像处理 · 实验底层原理全景指南</h1>
+  <p class="subtitle">答辩备战：从零理解每个实验的核心机理</p>
+  <p class="byline">By <strong>计算机科学与工程学院 · 数字图像处理课程实验</strong></p>
+  <div class="meta">
+    <span><strong>Source:</strong> <code>docs/实验原理全景指南.md</code></span>
+    <span><strong>SHA256:</strong> <code>e5a731eaa751</code></span>
+    <span><strong>Rendered:</strong> 2026-11-26 14:35 UTC</span>
+    
+  </div>
+</header>
+
+<h1 id="数字图像处理--实验底层原理全景指南">数字图像处理 · 实验底层原理全景指南</h1>
+<blockquote><p>面向本科 / 研究生答辩备战。全文只讲纯粹的数学、物理、信号与图像处理原理，不涉及任何工程代码与开发环境。每个实验按「小白一句话直觉 → 核心数学模型与物理意义 → 老师答辩高频追问与标准解答」三层展开。所有公式采用标准 LaTeX（行内 <code>$...$</code>，行间 <code>$$...$$</code>），可由 MathJax 完美渲染。</p></blockquote>
+<h2 id="阅读约定与符号总表">阅读约定与符号总表</h2>
+<p>全文统一记号，先建立共同语言，后续实验不再重复解释基础符号。</p>
+<table><thead><tr><th>符号</th><th>含义</th><th>直观理解</th></tr></thead><tbody><tr><td>$f(x,y)$</td><td>输入（原始）图像在位置 $(x,y)$ 的灰度</td><td>处理前的像素亮度</td></tr><tr><td>$g(x,y)$</td><td>输出（处理后）图像</td><td>处理后的像素亮度</td></tr><tr><td>$(x,y)$</td><td>空间域的像素坐标（行、列）</td><td>图像上的位置</td></tr><tr><td>$L$</td><td>灰度级数（8 位图 $L=256$）</td><td>灰度档位总数</td></tr><tr><td>$M,N$</td><td>图像的行数与列数</td><td>图像尺寸</td></tr><tr><td>$r_k$</td><td>第 $k$ 级输入灰度（$k=0,\dots,L-1$）</td><td>某个亮度档位</td></tr><tr><td>$n_k$</td><td>灰度等于 $r_k$ 的像素个数</td><td>该亮度档位有多少像素</td></tr><tr><td>$S_{xy}$</td><td>以 $(x,y)$ 为中心的邻域像素集合</td><td>参与运算的「一小片窗口」</td></tr><tr><td>$u,v$</td><td>频率域坐标</td><td>频率的高低与方向</td></tr><tr><td>$*$</td><td>卷积运算</td><td>邻域加权叠加</td></tr><tr><td>$\mathcal{F}$</td><td>傅里叶变换</td><td>从空间域搬到频率域</td></tr></tbody></table>
+<p>一句话总览七个实验的逻辑：<strong>前四个实验在空间域直接操作像素（改变灰度、去噪、锐化），第五个实验换到频率域看「波的成分」，第六个实验用数学模型「反推」模糊的成因，第七个实验在颜色空间里把「肤色」从背景中分离出来。</strong></p>
+<hr />
+<h2 id="实验一直方图均衡化与规定化histogram-processing">实验一：直方图均衡化与规定化（Histogram Processing）</h2>
+<h3 id="小白一句话直觉">小白一句话直觉</h3>
+<p><strong>把一张「灰蒙蒙、挤在中间亮度」的照片，把它的灰度值摊开铺满 0 到 255 的整个范围，于是暗的更暗、亮的更亮，对比度就出来了。</strong></p>
+<h3 id="核心数学模型与物理意义">核心数学模型与物理意义</h3>
+<h4 id="1-归一化直方图把数数变成概率">1. 归一化直方图：把「数数」变成「概率」</h4>
+<p>原始直方图就是数每个灰度级出现多少次：</p>
+<p>$$h(r_k) = n_k$$</p>
+<p>其中 $r_k$ 是第 $k$ 个灰度级，$n_k$ 是灰度等于 $r_k$ 的像素个数。除以总像素数 $MN$ 就得到归一化直方图（概率密度）：</p>
+<p>$$p_r(r_k) = \frac{n_k}{MN}$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$p_r(r_k)$：输入图中灰度级 $r_k$ 出现的概率，即「这个亮度档位占全图的比例」。</li><li>$r_k$：第 $k$ 级灰度，$k$ 是下标（索引），取值 $0,1,\dots,L-1$；8 位图 $L=256$。</li><li>$n_k$：灰度恰好等于 $r_k$ 的像素个数，是直方图纵轴的「计数」。</li><li>$MN$：图像总像素数（行数 $\times$ 列数），作分母把计数归一化。</li><li>整式的物理意义：$p_r$ 是图像的<strong>灰度概率分布</strong>，满足 $\sum_{k=0}^{L-1} p_r(r_k) = 1$，它是后续所有推导的起点。</li></ul>
+<h4 id="2-累积分布函数cdf变换均衡化的核心">2. 累积分布函数（CDF）变换：均衡化的核心</h4>
+<p>离散累积分布函数定义为：</p>
+<p>$$CDF(r_k) = \sum_{j=0}^{k} p_r(r_j)$$</p>
+<p>其中 $j$ 是求和的哑下标，从最暗的 $0$ 累加到当前的 $k$。含义是「灰度小于等于 $r_k$ 的像素占全图的比例」，即从最黑一路累加到当前亮度的累计比例。</p>
+<p>均衡化映射公式为：</p>
+<p>$$s_k = T(r_k) = (L-1) \sum_{j=0}^{k} p_r(r_j)$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$s_k$：输出灰度级，即原来亮度为 $r_k$ 的像素被映射到的新亮度。</li><li>$T(\cdot)$：变换函数，这里就是「乘上最大灰度值的 CDF」。</li><li>$r_k$：输入灰度级。</li><li>$L-1$：最大灰度值（8 位图为 255），把 $[0,1]$ 的 CDF 拉伸到 $[0,255]$ 的灰度范围。</li><li>$p_r(r_j)$：第 $j$ 级灰度的概率；$j$ 从 $0$ 累加到 $k$。</li><li>整式的物理意义：<strong>用每个灰度的累积概率乘以 255 作为新灰度</strong>。某段灰度像素越密集（$p_r$ 越大），CDF 增长越快，映射后跨度越大，于是「密的被拉开、疏的被压缩」，直方图变得平坦。</li></ul>
+<h4 id="3-为什么-cdf-映射能把任意分布变成均匀分布">3. 为什么 CDF 映射能把任意分布变成均匀分布？</h4>
+<p>核心是<strong>概率积分变换定理</strong>：设随机变量 $r$ 的累积分布函数为 $T(r)=CDF(r)$，令 $s=T(r)$，则 $s$ 服从 $[0,1]$ 上的均匀分布。</p>
+<p>证明思路（连续情形）：由于 $T$ 是单调递增函数，反函数存在，于是</p>
+<p>$$P(s \le u) = P\big(T(r) \le u\big) = P\big(r \le T^{-1}(u)\big) = T\big(T^{-1}(u)\big) = u$$</p>
+<p>即 $s$ 的 CDF 是 $P(s\le u)=u$，正是 $[0,1]$ 均匀分布的 CDF。<strong>直观</strong>：CDF 把随机变量「压扁」成从 0 到 1 的匀速标尺——不管原分布怎么挤，经过自身 CDF 后都变成均匀刻度。</p>
+<p><strong>为什么离散情况下无法绝对平坦？</strong> 因为灰度只有 256 个离散档位，映射 $s_k$ 必须取整，多个不同的 $r_k$ 可能被映射到同一个 $s_k$（称为「灰度级合并 / 简并」），导致输出某些灰度级缺失（计数为 0），所以只能得到「近似均匀」，永远无法像连续情形那样严格平坦。</p>
+<h4 id="4-直方图规定化匹配指定想要的分布形状">4. 直方图规定化（匹配）：指定想要的分布形状</h4>
+<p>均衡化只能得到均匀分布；规定化可以指定任意目标分布 $p_z(z)$。三步走：</p>
+<ol><li>对原图均衡化：$s = T(r)$，得到近似均匀；</li><li>对目标分布也做均衡化：$v = G(z) = (L-1)\sum_{j=0}^{k} p_z(z_j)$，也得到均匀；</li><li>两者都均匀，令 $s = v$，反解：</li></ol>
+<p>$$z = G^{-1}\big(T(r)\big)$$</p>
+<p><strong>整式物理意义</strong>：均衡化在这里充当「桥梁」——原图先被拉到均匀分布这个「中转站」，再按目标分布的逆 CDF 映射到目标形状。均衡化是规定化的特例（目标取均匀分布时二者相同）。离散下同样因取整只能近似匹配。</p>
+<h4 id="图解低对比度图的灰度摊开">图解：低对比度图的灰度「摊开」</h4>
+<pre><code class="language-text">变换前（集中在窄区）：  密度 ▁▂▅█▅▂▁   ← 挤在中间，对比度低
+        CDF 变换（密的拉开）
+变换后（铺满全范围）：  密度 ▃▃▃▃▃▃▃   ← 近似均匀，对比度高</code></pre>
+<h3 id="老师答辩高频追问与标准解答">老师答辩高频追问与标准解答</h3>
+<p><strong>问：直方图均衡化为什么会让部分原本平滑的区域出现噪点或阶梯伪影？</strong> 答：因为均衡化是全局的、单调递增的映射，密集的灰度区间（对应图像中大片平缓区域）会被大幅拉伸。这些平缓区域内原本极其微小的噪声或量化差异，也被同一比例放大，于是原本肉眼不可见的扰动变得可见，形成噪点；同时离散灰度级合并使少数几个灰度值被强行拉大间距，在平缓渐变处出现可见的亮度台阶，即「阶梯伪影（false contour）」。本质原因是它用统一的 CDF 变换对待全图，无法区分「有意义的细节」和「无意义的微小波动」。</p>
+<p><strong>问：规定化解决了均衡化无法解决的问题？</strong> 答：均衡化的输出分布是固定的（均匀），不可控——它只追求「尽可能平」，无法得到我们想要的特定亮度分布。规定化允许指定目标直方图 $p_z(z)$，把原图映射到任意想要的分布形状（例如让图像匹配另一张标准图的色调），这是均衡化做不到的。均衡化只是规定化在目标为均匀分布时的特例。</p>
+<hr />
+<h2 id="实验二灰度变换与伽马校正power-law--gamma-transformation">实验二：灰度变换与伽马校正（Power-Law / Gamma Transformation）</h2>
+<h3 id="小白一句话直觉-1">小白一句话直觉</h3>
+<p><strong>用一条「弯曲的曲线」重新分配亮度：想看清暗部就把曲线向上拱（提亮暗处），想压暗过曝就把曲线向下压——本质是补偿人眼和显示设备的非线性。</strong></p>
+<h3 id="核心数学模型与物理意义-1">核心数学模型与物理意义</h3>
+<h4 id="1-幂律伽马变换公式">1. 幂律（伽马）变换公式</h4>
+<p>$$s = c \cdot r^\gamma$$</p>
+<p>其中输入灰度 $r$ 与输出灰度 $s$ 都归一化到 $[0,1]$。</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$s$：输出归一化灰度（$0$ 黑 $1$ 白）。</li><li>$c$：比例系数（幅度增益）。$c&gt;1$ 整体变亮，$c&lt;1$ 整体变暗；通常取 $c=1$ 以保持黑白端点不变（$0^\gamma=0$，$1^\gamma=1$）。</li><li>$r$：输入归一化灰度，即原始灰度除以 255 后的值。</li><li>$\gamma$：指数（伽马值），决定曲线的弯曲方向，是本实验的核心旋钮。</li><li>整式的物理意义：<strong>用幂函数对亮度做非线性重映射</strong>。与线性变换 $s=\alpha r+\beta$ 不同，幂律是「弯曲」的，能选择性地拉伸某一段灰度。</li></ul>
+<h4 id="2-gamma-的曲率方向为什么-gamma1-提亮gamma1-压暗">2. $\gamma$ 的曲率方向：为什么 $\gamma&lt;1$ 提亮、$\gamma&gt;1$ 压暗？</h4>
+<p>对 $r\in(0,1)$，幂函数求导得曲线斜率（即局部「放大倍数」）：</p>
+<p>$$\frac{ds}{dr} = c\,\gamma\, r^{\gamma-1}$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$\dfrac{ds}{dr}$：变换曲线的斜率，物理上就是「输入亮度变化 1 单位，输出变化多少」——斜率大的区段被拉伸，细节更丰富。</li><li>$\gamma$：指数；$\gamma-1$ 决定斜率随 $r$ 的走势。</li><li>$r^{\gamma-1}$：当 $\gamma&lt;1$ 时指数为负，暗处（$r$ 小）斜率极大；当 $\gamma&gt;1$ 时指数为正，亮处（$r$ 大）斜率大。</li><li>整式的物理意义：$\gamma&lt;1$ 时曲线上凸（位于对角线之上），暗部斜率大被扩展、高光被压缩，整体提亮；$\gamma&gt;1$ 时曲线下凹（位于对角线之下），压暗背景、扩展亮部细节。</li></ul>
+<p><strong>数值例</strong>：$r=0.25$ 时，$\gamma=0.5$ 得 $s=\sqrt{0.25}=0.5$（提亮）；$\gamma=2$ 得 $s=0.0625$（压暗）。</p>
+<h4 id="3-人眼感知与显示设备的物理背景">3. 人眼感知与显示设备的物理背景</h4>
+<p>人眼对亮度的感知近似对数（韦伯–费希纳定律）：对暗部变化极其敏感，对亮部变化迟钝。老式 CRT 显示器的发光强度与电压近似呈 $2.2$ 次幂关系：</p>
+<p>$$I \propto V^{2.2}$$</p>
+<p>为了让「存储的数字值」经过显示器后还原真实线性亮度，图像在编码时先做 $\gamma=1/2.2$ 的压缩（伽马编码），显示时设备做 $2.2$ 次幂解码，两者相消还原真实场景。这就是「伽马校正」名称的物理来源。</p>
+<h4 id="4-对数变换对比">4. 对数变换对比</h4>
+<p>$$s = c \log(1+r)$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$\log(1+r)$：加 1 保证 $r=0$ 时 $s=0$（避免 $\log 0$ 发散），并把窄范围的低灰度映射到宽范围输出。</li><li>$c$：缩放系数，控制整体拉伸幅度。</li><li>整式的物理意义：强烈扩展暗部、压缩亮部。它在 $r=0$ 附近斜率 $c/(1+r)$ 极大，对极暗部分的提升比对数曲线更「猛烈」，典型应用是显示动态范围极大的傅里叶频谱（呼应实验五）。</li></ul>
+<h3 id="老师答辩高频追问与标准解答-1">老师答辩高频追问与标准解答</h3>
+<p><strong>问：伽马变换（$\gamma&lt;1$）和对数变换都能扩展暗区细节，有何异同？为什么工程上更偏好伽马？</strong> 答：相同点是两者都是非线性单调递增变换，都提升暗部、压缩亮部。不同点在于：对数变换在接近 0 处斜率趋于无穷，对极暗像素提升极其剧烈、压缩高光也更狠，但函数形状固定、无可调参数，且 0 处需特殊处理（加 1）；伽马变换曲线更温和，通过单一参数 $\gamma$ 连续可调，形状可控、可预测，且 $0$ 与 $1$ 端点天然保持不变。伽马还直接对应显示设备的物理响应（$2.2$ 次幂），有明确的校正意义，因此工程中更常用；对数主要用于诸如频谱显示这类动态范围极大的特殊场景。</p>
+<hr />
+<h2 id="实验三空间域噪声去除与平滑滤波spatial-denoising">实验三：空间域噪声去除与平滑滤波（Spatial Denoising）</h2>
+<h3 id="小白一句话直觉-2">小白一句话直觉</h3>
+<p><strong>利用「相邻像素大概率相近」这一空间相关性，用邻域像素的共同趋势去「平均掉」无规律的随机扰动；但平均会把边缘一起糊掉，椒盐噪点则要靠「排序取中位」来剔除。</strong></p>
+<h3 id="核心数学模型与物理意义-2">核心数学模型与物理意义</h3>
+<h4 id="1-两类噪声的本质">1. 两类噪声的本质</h4>
+<p>高斯（加性）噪声：每个像素都叠加一个服从正态分布的扰动</p>
+<p>$$g(x,y) = f(x,y) + n(x,y), \quad n \sim \mathcal{N}(\mu, \sigma^2)$$</p>
+<p><strong>逐符号拆解</strong>：$f$ 为干净原图，$n$ 为噪声，$\mu$ 为均值（通常取 0，即零均值），$\sigma$ 为标准差（决定噪声强度）。整式表示「每个像素都发生小幅、连续、正负随机的抖动」。</p>
+<p>椒盐（脉冲）噪声：只有少数像素被极端污染</p>
+<p>$$g(x,y) = \begin{cases} 0 &amp; \text{以概率 } p_{pepper} \\ 255 &amp; \text{以概率 } p_{salt} \\ f(x,y) &amp; \text{以概率 } 1 - p_{salt} - p_{pepper} \end{cases}$$</p>
+<p><strong>逐符号拆解</strong>：$p_{pepper}$ 是黑点（椒）概率，$p_{salt}$ 是白点（盐）概率。整式表示「少数像素被置成纯黑或纯白，其余完好」。这个「加性小幅连续」与「脉冲极端稀疏」的根本区别，直接决定了该用哪类滤波。</p>
+<h4 id="2-均值滤波局部统计期望">2. 均值滤波：局部统计期望</h4>
+<p>$$g(x,y) = \frac{1}{MN} \sum_{(s,t)\in S_{xy}} f(s,t)$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$g(x,y)$：中心像素的替代值（输出）。</li><li>$MN$：此处指邻域窗口内的像素总数（窗口大小，如 $3\times3$ 则 $MN=9$）。</li><li>$S_{xy}$：以 $(x,y)$ 为中心的邻域像素集合；$(s,t)$ 是窗口内的遍历坐标。</li><li>整式的物理意义：用窗口内所有像素的<strong>算术平均</strong>替代中心值。对零均值高斯噪声，正负偏差在平均中相互抵消（大数定律），故去噪有效；但边缘两侧灰度被混在一起平均，导致<strong>边缘模糊</strong>——这是平滑的必然代价。</li></ul>
+<h4 id="3-高斯滤波核距离越远权重越小">3. 高斯滤波核：距离越远权重越小</h4>
+<p>$$G(x,y) = \frac{1}{2\pi\sigma^2} e^{-\frac{x^2+y^2}{2\sigma^2}}$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$G(x,y)$：权重（核值），用于和邻域像素加权求和。</li><li>$x^2+y^2$：像素到中心的欧几里得距离平方；距离越远权重越小，体现「近邻更可信」。</li><li>$\sigma$：标准差，控制钟形曲线的宽度即平滑半径——$\sigma$ 越大，远处像素权重衰减越慢，平滑范围越大、越模糊。</li><li>$\dfrac{1}{2\pi\sigma^2}$：归一化常数，保证全平面权重之和为 1（不改变图像整体亮度）。</li><li>整式的物理意义：按空间距离做加权平均，比简单均值更符合「相近像素更相关」的统计规律，平滑更自然。</li></ul>
+<h4 id="4-中值滤波统计排序模型">4. 中值滤波：统计排序模型</h4>
+<p>$$g(x,y) = \text{median}\{(s,t)\in S_{xy} : f(s,t)\}$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$\text{median}\{\cdot\}$：把窗口内像素灰度排序后取正中间那个值（偶数个时取中间两值平均）。</li><li>$S_{xy}$、$(s,t)$：邻域窗口与遍历坐标，同上。</li><li>整式的物理意义：输出值是窗口中真实存在的某个像素值，而不是新算出的中间灰度。椒盐噪声的 0 与 255 排序后排在两端，中位数几乎不受其影响；同时因输出取自真实像素，跨越边缘时不会被「造」出过渡灰度，故<strong>保护边缘</strong>。</li></ul>
+<h4 id="对比表均值-vs-中值">对比表：均值 vs 中值</h4>
+<table><thead><tr><th>噪声/特性</th><th>均值滤波</th><th>中值滤波</th></tr></thead><tbody><tr><td>高斯噪声</td><td>好（正负抵消）</td><td>一般（无平均抵消效应）</td></tr><tr><td>椒盐噪声</td><td>差（极端值污染均值）</td><td>极好（极值排两端被忽略）</td></tr><tr><td>边缘保护</td><td>差（模糊）</td><td>好（输出为真实像素）</td></tr><tr><td>数学性质</td><td>线性（可卷积实现）</td><td>非线性（排序统计）</td></tr></tbody></table>
+<h3 id="老师答辩高频追问与标准解答-2">老师答辩高频追问与标准解答</h3>
+<p><strong>问：面对高斯白噪声和椒盐噪声，均值与中值各有什么优劣？为什么中值能去椒盐又保边？</strong> 答：高斯噪声是加性、零均值、每个像素都有且幅度小，均值滤波利用大数定律让正负扰动相互抵消，去噪有效；但它把边缘两侧灰度混在一起平均，必然模糊边缘。椒盐噪声是稀疏的极端值（0/255），均值会把极端值分摊给邻域、污染一片，效果差；中值滤波把窗口像素排序取中位数，极端值排在两端不影响中位数，因此能基本完整剔除椒盐；又因输出是窗口中真实存在的像素值，边缘处不会被造出中间过渡灰度，所以边缘不被糊掉。代价是中值对高斯噪声没有「平均抵消」机制，去高斯噪声不如均值。</p>
+<hr />
+<h2 id="实验四空间域图像锐化spatial-image-sharpening">实验四：空间域图像锐化（Spatial Image Sharpening）</h2>
+<h3 id="小白一句话直觉-3">小白一句话直觉</h3>
+<p><strong>去噪是「抹平」高频，锐化正相反——把边缘和细节这些「灰度突变」用微分（求导）检测出来，再按强度加回原图，于是轮廓更清晰。</strong></p>
+<h3 id="核心数学模型与物理意义-3">核心数学模型与物理意义</h3>
+<h4 id="1-为什么微分能检测边缘">1. 为什么微分能检测边缘？</h4>
+<p>平坦区灰度不变、导数为 0；边缘处灰度突变、导数出现极值。所以微分天然是「变化率检测器」。连续二阶拉普拉斯算子：</p>
+<p>$$\nabla^2 f = \frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2}$$</p>
+<p><strong>逐符号拆解</strong>：$\nabla^2$ 是拉普拉斯算子（各方向二阶偏导之和）；$\dfrac{\partial^2 f}{\partial x^2}$、$\dfrac{\partial^2 f}{\partial y^2}$ 是水平和垂直方向的二阶变化率。整式物理意义：度量灰度在两个方向上的「曲率/突变强度」，各向同性地响应边缘。</p>
+<p>离散差分掩模（用相邻像素差近似二阶导）：</p>
+<p>$$\nabla^2 f(x,y) = f(x+1,y) + f(x-1,y) + f(x,y+1) + f(x,y-1) - 4f(x,y)$$</p>
+<p><strong>逐符号拆解</strong>：$f(x\pm1,y)$、$f(x,y\pm1)$ 是上下左右四个邻域像素；$-4f(x,y)$ 是中心像素的 4 倍（负号）。平坦区四邻域与中心相等，和为 0，无响应；孤立点/细线处中心与邻域差异大，响应强。这对应卷积核</p>
+<p>$$\begin{bmatrix} 0 &amp; 1 &amp; 0 \\ 1 &amp; -4 &amp; 1 \\ 0 &amp; 1 &amp; 0 \end{bmatrix}$$</p>
+<h4 id="2-锐化合成公式与符号规则">2. 锐化合成公式与符号规则</h4>
+<p>$$g(x,y) = f(x,y) + c\,\big[-\nabla^2 f(x,y)\big]$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$f(x,y)$：原图。</li><li>$\nabla^2 f$：拉普拉斯响应；上面的掩模「中心为 $-4$、周围为 $+1$」，在边缘（亮点）处 $\nabla^2 f$ 为负。</li><li>$-\nabla^2 f$：取负号，使边缘处变成正值，加回原图后边缘被加强。</li><li>$c$：锐化强度系数（$c=1$ 为标准锐化，$c&gt;1$ 更强）。</li><li>整式物理意义：<strong>原图 + 被强调的边缘 = 变清晰</strong>。符号规则：若掩模中心为负（如上），用 $f + c(-\nabla^2 f)$（等价于 $f - c\nabla^2 f$）；若掩模中心为正（周围为 $-1$、中心 $4$），则用 $f + c\nabla^2 f$。本质都是放大边缘处的灰度差，答辩时说明自己采用的掩模符号即可。</li></ul>
+<h4 id="3-一阶微分梯度sobel的振幅与几何意义">3. 一阶微分梯度（Sobel）的振幅与几何意义</h4>
+<p>Sobel 算子用两个方向的差分近似梯度分量 $G_x$、$G_y$，其振幅为：</p>
+<p>$$|\nabla f| = \sqrt{G_x^2 + G_y^2}$$</p>
+<p><strong>逐符号拆解</strong>：$G_x$、$G_y$ 是水平、垂直方向的一阶梯度（灰度变化率）；平方和开方得到梯度幅值，物理上是灰度变化的最陡速率（边缘强度）。梯度方向 $\theta = \arctan(G_y/G_x)$ 指向灰度变化最快的方向（边缘的法向）。整式物理意义：一阶导数在边缘处产生单峰（极值），能给出边缘方向，边缘较粗但相对抗噪。</p>
+<h4 id="一阶-vs-二阶对比表">一阶 vs 二阶对比表</h4>
+<table><thead><tr><th>特性</th><th>一阶（梯度/Sobel）</th><th>二阶（拉普拉斯）</th></tr></thead><tbody><tr><td>边缘响应</td><td>单峰（极值）</td><td>零交叉（双边缘）</td></tr><tr><td>方向信息</td><td>有（给出梯度方向）</td><td>无（各向同性）</td></tr><tr><td>细节响应</td><td>较粗</td><td>细线、孤立点响应强</td></tr><tr><td>抗噪性</td><td>相对较好</td><td>极敏感</td></tr></tbody></table>
+<h3 id="老师答辩高频追问与标准解答-3">老师答辩高频追问与标准解答</h3>
+<p><strong>问：一阶导数和二阶导数在检测边缘与锐化上有何本质区别？为什么拉普拉斯对孤立噪点更敏感？</strong> 答：一阶导数（梯度）在边缘处产生一个单峰极值，能提供边缘方向，边缘较宽但相对稳健；二阶导数（拉普拉斯）在边缘处产生「零交叉」（正负跳变），各向同性、对细线和孤立点响应强，但不提供方向且产生双像素宽边缘。拉普拉斯对噪声极敏感，是因为二阶微分相当于对信号做两次求导，而每次求导都会放大高频成分；孤立噪点本身就是一个高频尖峰，二阶差分（$4f$ 减四邻域）在此处取值极大，被显著放大，所以锐化时若不先平滑，噪声会被一同增强（这也是 Canny 第一步先做高斯平滑的原因）。</p>
+<hr />
+<h2 id="实验五频率域滤波frequency-domain-filtering">实验五：频率域滤波（Frequency Domain Filtering）</h2>
+<h3 id="小白一句话直觉-4">小白一句话直觉</h3>
+<p><strong>把图像从「看像素」搬到「看频率」的世界：边缘和噪声是高频、平缓背景是低频；在频域用一个乘性滤波器选择保留哪些频率，再搬回空间域。</strong></p>
+<h3 id="核心数学模型与物理意义-4">核心数学模型与物理意义</h3>
+<h4 id="1-二维离散傅里叶变换2d-dft">1. 二维离散傅里叶变换（2D-DFT）</h4>
+<p>$$F(u,v) = \sum_{x=0}^{M-1} \sum_{y=0}^{N-1} f(x,y)\, e^{-j2\pi\left(\frac{ux}{M} + \frac{vy}{N}\right)}$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$F(u,v)$：频域复数值，包含幅度与相位；$u,v$ 是频率坐标。</li><li>$f(x,y)$：空间域灰度；$x,y$ 是空间坐标。</li><li>$e^{-j2\pi(\cdot)}$：复指数基函数，可理解为不同频率的「正弦波 + 余弦波」；$j=\sqrt{-1}$。</li><li>$M,N$：图像行列数，作分母把坐标归一到 $[0,1]$ 周期。</li><li>整式的物理意义：<strong>把图像分解成一系列不同频率、不同方向、不同相位的平面波之和</strong>——低频对应大范围平缓起伏（背景），高频对应剧烈局部突变（边缘、噪声）。$F(0,0)$ 是直流分量，等于全图平均亮度乘像素数，通常是最大值。</li></ul>
+<h4 id="2-中心化平移操作">2. 中心化平移操作</h4>
+<p>$$(-1)^{x+y} f(x,y) \;\Longleftrightarrow\; F\left(u - \frac{M}{2},\, v - \frac{N}{2}\right)$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$(-1)^{x+y}$：等价于把图像灰度乘以交替符号，把频域原点平移到中心。</li><li>$F(u-M/2,\,v-N/2)$：平移后的频谱，低频被搬到图像中心。</li><li>整式的物理意义：原始 FFT 的低频在四角、不符合直觉；中心化后「中心 = 低频 = 平均亮度，越往外频率越高」，便于设计以中心为原点的滤波器（实验中即 <code>fftshift</code> 操作）。</li></ul>
+<h4 id="3-滤波传递函数三类滤波器对比">3. 滤波传递函数：三类滤波器对比</h4>
+<p>卷积定理保证「空间域卷积 = 频域逐点相乘」：</p>
+<p>$$G(u,v) = H(u,v) \cdot F(u,v)$$</p>
+<p><strong>逐符号拆解</strong>：$F$ 为原图频谱，$H$ 为滤波器传递函数（0 到 1 的「通过率」），$G$ 为滤波后频谱。整式物理意义：频域中逐频率乘以权重，即选择性地保留或抑制某些频率。</p>
+<p>设某频点到中心的距离 $D(u,v)=\sqrt{(u-M/2)^2+(v-N/2)^2}$，$D_0$ 为截止频率：</p>
+<p>理想低通（ILPF）：</p>
+<p>$$H(u,v) = \begin{cases} 1 &amp; D(u,v) \le D_0 \\ 0 &amp; D(u,v) &gt; D_0 \end{cases}$$</p>
+<p>巴特沃斯低通（$n$ 阶）：</p>
+<p>$$H(u,v) = \frac{1}{1 + \left[\dfrac{D(u,v)}{D_0}\right]^{2n}}$$</p>
+<p>高斯低通（GLPF）：</p>
+<p>$$H(u,v) = e^{-\frac{D^2(u,v)}{2D_0^2}}$$</p>
+<p><strong>逐符号拆解</strong>：$D$ 是频率半径；$D_0$ 决定保留多少频率；$n$ 是巴特沃斯阶数（越大越接近理想但过渡仍平滑）。整式物理意义：三者都是「低频通过、高频衰减」的低通，区别在于过渡带的陡峭程度——理想是一刀切，巴特沃斯平滑过渡，高斯最平滑。</p>
+<p>高通可由低通得到：$H_{high} = 1 - H_{low}$，即保留边缘与细节、去掉平缓背景。</p>
+<h4 id="三类滤波器对比表">三类滤波器对比表</h4>
+<table><thead><tr><th>滤波器</th><th>过渡带</th><th>振铃</th><th>平滑度</th></tr></thead><tbody><tr><td>理想</td><td>陡峭（一刀切）</td><td>严重</td><td>差</td></tr><tr><td>巴特沃斯</td><td>中等</td><td>轻微（$n$ 大增）</td><td>中</td></tr><tr><td>高斯</td><td>最宽</td><td>无</td><td>最好</td></tr></tbody></table>
+<h3 id="老师答辩高频追问与标准解答-4">老师答辩高频追问与标准解答</h3>
+<p><strong>问：理想低通在频域截断为什么会在空域产生显著「振铃现象」？高斯为什么完全没有振铃？</strong> 答：根据卷积定理，频域乘以一个「矩形阶跃的理想低通」等价于空间域与它的逆变换做卷积；理想低通的逆变换是 sinc 函数，sinc 具有正负交替的振荡旁瓣。当它与图像中尖锐的边缘卷积时，旁瓣使边缘两侧出现一圈圈明暗相间的同心波纹，这就是振铃（本质是吉布斯效应——用有限项骤然截断带来的振荡）。高斯滤波器的逆变换仍然是高斯函数，高斯是单调、非负、无振荡旁瓣的，与图像卷积不会产生交替波纹，因此完全没有振铃，代价是过渡带宽、截止不干脆。</p>
+<hr />
+<h2 id="实验六图像退化模型与复原image-degradation--restoration">实验六：图像退化模型与复原（Image Degradation &amp; Restoration）</h2>
+<h3 id="小白一句话直觉-5">小白一句话直觉</h3>
+<p><strong>照片拍糊了并且混进了噪声，先建立「清晰图是怎么变糊」的数学模型，再用数学求逆把它「反推」回来——但模糊丢失的高频无法完美找回，这是病态问题。</strong></p>
+<h3 id="核心数学模型与物理意义-5">核心数学模型与物理意义</h3>
+<h4 id="1-线性退化系统模型">1. 线性退化系统模型</h4>
+<p>$$g(x,y) = h(x,y) * f(x,y) + \eta(x,y) \;\Longleftrightarrow\; G(u,v) = H(u,v)F(u,v) + N(u,v)$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$f(x,y)$：原始清晰图（未知，要求的目标）。</li><li>$h(x,y)$：退化函数 / 点扩散函数（PSF），描述模糊的「原因」（失焦、运动）；$*$ 为卷积。</li><li>$\eta(x,y)$：加性噪声；$g(x,y)$：观测到的模糊图（已知）。</li><li>$H,F,G,N$：分别是 $h,f,g,\eta$ 的傅里叶变换。</li><li>整式的物理意义：<strong>模糊 = 清晰图卷积一个「糊化核」再加噪声</strong>；由卷积定理，频域变成简单乘积加噪声。复原就是已知 $G$ 与 $H$，反求 $F$。</li></ul>
+<h4 id="2-直接逆滤波的致命缺陷">2. 直接逆滤波的致命缺陷</h4>
+<p>$$\hat{F}(u,v) = \frac{G(u,v)}{H(u,v)} = F(u,v) + \frac{N(u,v)}{H(u,v)}$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$\hat{F}$：复原结果的频谱（带帽表示估计值）。</li><li>$\dfrac{N(u,v)}{H(u,v)}$：噪声项被 $H$ 除。</li><li>整式的物理意义：若忽略噪声，直接除以 $H$ 似乎完美；但真实 $G=HF+N$，硬除得到 $F + N/H$。在高频处 $H(u,v)$ 往往趋于 0，噪声项 $N/H$ 被放大到无穷，复原结果完全被噪声支配——这是逆滤波几乎不可用的根因。</li></ul>
+<h4 id="3-维纳滤波最小均方误差">3. 维纳滤波（最小均方误差）</h4>
+<p>$$\hat{F}(u,v) = \left[ \frac{1}{H(u,v)} \cdot \frac{|H(u,v)|^2}{|H(u,v)|^2 + K} \right] G(u,v)$$</p>
+<p>等价写法 $\hat{F} = \dfrac{H^*}{|H|^2 + K}\,G$，其中 $H^*$ 是 $H$ 的复共轭，$|H|^2 = H H^*$。</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$H^*$：复共轭，使分子与分母相位相消、保留正确相位。</li><li>$|H|^2$：$H$ 的模平方（功率），衡量该频率的可靠程度。</li><li>$K$：信噪比常数，$K = \dfrac{S_\eta(u,v)}{S_f(u,v)}$，即噪声功率谱与信号功率谱之比。</li><li>$\dfrac{|H|^2}{|H|^2 + K}$：自适应因子——可靠频率（$|H|^2 \gg K$）接近 1，正常复原；不可靠频率（$|H|^2 \ll K$）接近 0，自动抑制。</li><li>整式的物理意义：维纳滤波在「复原」与「抑制噪声」之间按可靠性自适应权衡，使估计误差的均方值最小（MMSE）。当 $K=0$（无噪）时退化为逆滤波 $G/H$；有噪时因分母加 $K$ 避免除零，在高频低信号区让响应趋于 0，从而抑制噪声发散。</li></ul>
+<h4 id="维纳-vs-逆滤波对比表">维纳 vs 逆滤波对比表</h4>
+<table><thead><tr><th></th><th>逆滤波</th><th>维纳滤波</th></tr></thead><tbody><tr><td>是否考虑噪声</td><td>否</td><td>是（MMSE 最优）</td></tr><tr><td>无噪时</td><td>有效</td><td>退化为逆滤波</td></tr><tr><td>$H\approx0$ 处</td><td>噪声爆炸</td><td>被 $K$ 抑制趋于 0</td></tr><tr><td>本质</td><td>直接求逆</td><td>带正则化的最优估计</td></tr></tbody></table>
+<h3 id="老师答辩高频追问与标准解答-5">老师答辩高频追问与标准解答</h3>
+<p><strong>问：图像增强与图像复原的「哲学」区别是什么？</strong> 答：增强是主观的、经验驱动的，目标是「让图看起来更好看」，不需要知道图像是怎么退化的，也不追求恢复真实值（如直方图均衡化、锐化）；复原是客观的、模型驱动的，必须先建立退化模型（估计 PSF 与噪声），再用数学逆运算<strong>逼近原始真实图像</strong>，并可用 PSNR 等客观指标评价。简言之：增强是「美化观感」，复原是「还原真相」。复原是病态逆问题——多个不同的清晰图可能对应同一个模糊观测，且 $H$ 近零处会放大噪声，因此必须引入正则化（维纳的 $K$ 就是一种正则化）才能稳定求解。</p>
+<p><strong>问：维纳滤波在信号能量极低的高频区域是如何抑制噪声发散的？</strong> 答：在高频区 $|H|^2$ 很小，分母 $|H|^2 + K$ 由 $K$ 主导，整个自适应因子 $\dfrac{|H|^2}{|H|^2+K}\to 0$，于是 $\hat{F}\to 0$——滤波器主动放弃这些「噪声强于信号」的频率，而不是像逆滤波那样除以一个接近 0 的 $H$ 把噪声放大。$K$ 越大这种抑制越保守：$K$ 小则接近逆滤波（锐利但噪声大），$K$ 大则过度平滑（噪声小但去模糊不足），需要权衡。</p>
+<hr />
+<h2 id="实验七彩色空间与肤色分割color-spaces--skin-segmentation">实验七：彩色空间与肤色分割（Color Spaces &amp; Skin Segmentation）</h2>
+<h3 id="小白一句话直觉-6">小白一句话直觉</h3>
+<p><strong>同一个人的皮肤在强光和阴影下 RGB 值差很多，但「偏红偏橙」这个色度属性几乎不变——所以把「亮度」和「色相」拆开，在光照不敏感的色度子空间里设阈值，就能稳稳地把肤色抠出来。</strong></p>
+<h3 id="核心数学模型与物理意义-6">核心数学模型与物理意义</h3>
+<h4 id="1-为什么不能直接用-rgb">1. 为什么不能直接用 RGB？</h4>
+<p>RGB 三个分量都强烈依赖于亮度：同一块皮肤在强光下三值都大、阴影下都小，甚至白纸在暗处可能与皮肤在亮处的 RGB 完全相同。RGB 把「颜色」与「明度」混在一起，肤色分布分散且随光照剧烈变化，无法用固定阈值稳定描述。因此需要把亮度（Luminance）与色度（Chrominance）解耦的颜色空间。</p>
+<h4 id="2-rgb--ycrcb-转换方程组">2. RGB → YCrCb 转换方程组</h4>
+<p>$$Y = 0.299R + 0.587G + 0.114B$$</p>
+<p>$$Cr = (R - Y) \times 0.713 + 128$$</p>
+<p>$$Cb = (B - Y) \times 0.564 + 128$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$R,G,B$：红、绿、蓝三原色分量（0 到 255）。</li><li>$Y$：亮度（Luminance），按人眼对绿最敏感、蓝最不敏感的权重 $0.299/0.587/0.114$ 加权求和；这三个系数之和为 1，保证亮度尺度一致。</li><li>$Cr$：红色彩度差（Red-difference），$R-Y$ 表示红色相对亮度的偏离，乘 $0.713$ 后加 $128$ 偏置把有正负的量平移到 0 到 255 范围。</li><li>$Cb$：蓝色彩度差（Blue-difference），$B-Y$ 类似，乘 $0.564$ 加 $128$。</li><li>整式的物理意义：把「亮度 $Y$」与「色度 $Cr,Cb$」正交分解——$Y$ 携带明暗信息，$Cr,Cb$ 携带「偏红/偏蓝」的纯色信息。三个式子构成一个从 RGB 到 YCrCb 的线性（正交投影）变换。</li></ul>
+<h4 id="3-为什么不同肤色在-cb-cr-平面聚成狭窄椭圆簇">3. 为什么不同肤色在 $Cb$-$Cr$ 平面聚成狭窄椭圆簇？</h4>
+<p>人类肤色的物理成因是皮肤中血红蛋白对光的吸收与散射：不同人种的肤色差异主要体现在<strong>反射总量（即亮度 $Y$）</strong>上，而「血液带来的偏红、偏橙」这一色度比例高度相似。反映到 $Cb$-$Cr$ 平面，各类肤色的 $(Cb,Cr)$ 取值高度重叠、集中在窄小区域（经典经验区间约 $77\le Cb\le127$、$133\le Cr\le173$），近似一个椭圆高斯簇。由于这个簇与亮度基本无关，检测时<strong>对 $Y$ 不设阈值</strong>，只对 $Cb,Cr$ 设限，就能在不同光照下鲁棒分割。</p>
+<h4 id="4-阈值分割与大津法otsu最大类间方差准则">4. 阈值分割与大津法（Otsu）最大类间方差准则</h4>
+<p>设阈值 $t$ 把像素分成背景类 $C_0$ 与目标类 $C_1$，两类概率为 $\omega_0,\omega_1$，均值为 $\mu_0,\mu_1$，全图均值为 $\mu_T$。类间方差：</p>
+<p>$$\sigma_B^2(t) = \omega_0(t)\,\omega_1(t)\,\big[\mu_0(t) - \mu_1(t)\big]^2$$</p>
+<p><strong>逐符号拆解</strong>：</p>
+<ul><li>$t$：候选阈值，遍历所有灰度值。</li><li>$\omega_0,\omega_1$：被 $t$ 分开的两类像素所占比例（类概率）。</li><li>$\mu_0,\mu_1$：两类各自的平均灰度。</li><li>$\big[\mu_0-\mu_1\big]^2$：两类均值的差距平方——差距越大说明分得越开。</li><li>整式的物理意义：<strong>类间方差越大，说明这个阈值把「肤色」与「背景」分得越彻底</strong>。Otsu 法就是遍历所有 $t$，取使 $\sigma_B^2$ 最大的那个作为最优阈值——无需人工设定，自动找到「最能区分两类」的分割点，本质是最大化类间分离度（等价于最小化类内方差）。</li></ul>
+<h3 id="老师答辩高频追问与标准解答-6">老师答辩高频追问与标准解答</h3>
+<p><strong>问：为什么不能直接用 RGB 空间做阈值抠出人脸肤色？</strong> 答：因为 RGB 三分量都与亮度强相关，同一块皮肤在不同光照下 RGB 值变化很大，且皮肤与某些背景（如偏黄棕的墙、暗处的白纸）在 RGB 数值上可能重叠，固定阈值无法兼顾明暗变化，分割极不稳定。而 YCrCb/HSV 把亮度与色度解耦，肤色在色度子空间（$Cb$-$Cr$ 或 $H$-$S$）高度聚集且与亮度近似独立，只对色度设阈值即可在光照变化时保持鲁棒。</p>
+<p><strong>问：YCrCb 相比 HSV 在工程计算上有什么优势？</strong> 答：YCrCb 从 RGB 的转换是<strong>线性变换</strong>（加权求和加常数偏置），计算简单、速度快、可用整数定点实现，且亮度与色度是明确的线性正交分解，便于硬件流水线处理（视频压缩标准如 JPEG/MPEG 均采用 YCrCb）。HSV 从 RGB 的转换涉及除法和求最大最小值、分段条件判断，是非线性的，计算相对复杂，且色相 $H$ 在接近灰度（低饱和）区不稳定、存在 0/360 跳变。两者各有优势：YCrCb 计算高效、聚类紧凑；HSV 更符合人类直觉、对光照鲁棒性略好；工程中常融合多个颜色空间互补以提升鲁棒性。</p>
+<hr />
+<h2 id="附录七实验一句话速记">附录：七实验一句话速记</h2>
+<table><thead><tr><th>实验</th><th>一句话本质</th><th>关键词</th></tr></thead><tbody><tr><td>一 直方图</td><td>CDF 映射摊开灰度，规定化指定分布</td><td>概率积分变换</td></tr><tr><td>二 伽马</td><td>幂律曲线弯曲亮度，补偿显示非线性</td><td>$\gamma$ 曲率</td></tr><tr><td>三 去噪</td><td>邻域相关性平均随机噪声，中值剔除脉冲</td><td>线性/非线性滤波</td></tr><tr><td>四 锐化</td><td>微分检测突变，加回原图强调边缘</td><td>拉普拉斯/梯度</td></tr><tr><td>五 频域</td><td>卷积定理下频域乘性选频</td><td>傅里叶/振铃</td></tr><tr><td>六 复原</td><td>建模退化再求逆，维纳自适应抑噪</td><td>病态逆问题</td></tr><tr><td>七 肤色</td><td>亮度色度解耦，色度子空间聚类</td><td>YCrCb/Otsu</td></tr></tbody></table>
+
+<footer class="aris-footer">
+  Generated by <a href="https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/blob/main/skills/render-html/SKILL.md">ARIS <code>/render-html</code></a> ·
+  source path <code>docs/实验原理全景指南.md</code> ·
+  SHA256 <code>e5a731eaa751</code> ·
+  generated at 2026-11-26 14:35 UTC.
+  This is a generated view — edit the source Markdown, then re-render.
+</footer>
+</main>
+
+</div>
+
+<!-- P0 polish: paper popover host (populated by IIFE below) -->
+<div id="cite-pop" hidden role="dialog" aria-labelledby="cite-pop-title">
+  <button class="cp-close" type="button" aria-label="Close">×</button>
+  <div class="cp-content"></div>
+</div>
+
+<!-- P0 polish: figure lightbox (native <dialog>, graceful fallback) -->
+<dialog class="lightbox" id="figure-lightbox" aria-label="Figure detail">
+  <div class="lb-inner">
+    <button class="lb-close" type="button" aria-label="Close">×</button>
+    <img alt="" />
+    <figcaption></figcaption>
+  </div>
+</dialog>
+
+<!-- P0 polish: paper registry sidecar, embedded by render_html.py (--papers) -->
+<script>window.PAPER_REGISTRY = {};</script>
+
+<!-- P0 polish: interactive enhancements (TOC scrollspy, code-card auto-collapse,
+     paper popovers, figure lightbox, print-restore for <details>, blog-mode H2). -->
+<script>
+(function () {
+  "use strict";
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c];
+    });
+  }
+
+  // --- Feature 5: Print degradation fix ---------------------------------
+  // Force every <details> open during print, restore the pre-print state after.
+  var _stashOpen = [];
+  var _printing = false;
+  window.addEventListener("beforeprint", function () {
+    if (_printing) return;  // guard against multi-fire (Chrome print preview)
+    _printing = true;
+    _stashOpen = [];
+    document.querySelectorAll("details:not([open])").forEach(function (d) {
+      _stashOpen.push(d);
+      d.open = true;
+    });
+  });
+  window.addEventListener("afterprint", function () {
+    _stashOpen.forEach(function (d) { if (d.isConnected) d.open = false; });
+    _stashOpen = [];
+    _printing = false;
+  });
+
+  // --- Feature 3: TOC scrollspy -----------------------------------------
+  var tocLinks = [].slice.call(document.querySelectorAll("nav.toc a"));
+  var headings = tocLinks.map(function (a) {
+    var id = a.getAttribute("href").replace(/^#/, "");
+    return document.getElementById(id);
+  }).filter(Boolean);
+  if (headings.length && typeof IntersectionObserver !== "undefined") {
+    var linkById = new Map();
+    headings.forEach(function (h, i) { linkById.set(h.id, tocLinks[i]); });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        tocLinks.forEach(function (l) { l.classList.remove("active"); });
+        var lk = linkById.get(en.target.id);
+        if (lk) lk.classList.add("active");
+      });
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    headings.forEach(function (h) { io.observe(h); });
+  }
+
+  // --- Feature 1: Long-code auto-collapse -------------------------------
+  var COLLAPSE_THRESHOLD = 30;
+
+  function wrapCodeCard(pre, openByDefault) {
+    if (!pre || pre.closest("details.code-card")) return;
+    var code = pre.querySelector("code");
+    if (!code) return;
+    var lines = code.textContent.replace(/\n+$/, "").split("\n").length;
+    var det = document.createElement("details");
+    det.className = "code-card";
+    det.open = openByDefault;
+    var sum = document.createElement("summary");
+    function updateSummary() {
+      sum.textContent = (det.open ? "▾ Collapse code · " : "▸ Expand code · ") + lines + " lines";
+    }
+    updateSummary();
+    det.addEventListener("toggle", updateSummary);
+    pre.parentNode.insertBefore(det, pre);
+    det.appendChild(sum);
+    det.appendChild(pre);
+  }
+
+  // Honor explicit per-block flags first.
+  document.querySelectorAll("pre[data-collapse]").forEach(function (pre) {
+    var flag = pre.getAttribute("data-collapse");
+    if (flag === "collapsed") wrapCodeCard(pre, false);
+    // "open" → leave fully expanded, do not wrap.
+  });
+  // Then auto-wrap long unflagged blocks.
+  document.querySelectorAll("pre > code").forEach(function (code) {
+    var pre = code.closest("pre");
+    if (!pre || pre.closest("details") || pre.hasAttribute("data-collapse")) return;
+    var lines = code.textContent.replace(/\n+$/, "").split("\n").length;
+    if (lines >= COLLAPSE_THRESHOLD) wrapCodeCard(pre, false);
+  });
+
+  // --- Feature 10: Figure lightbox --------------------------------------
+  var lightbox = document.getElementById("figure-lightbox");
+  if (lightbox) {
+    var lbImg = lightbox.querySelector("img");
+    var lbCap = lightbox.querySelector("figcaption");
+    var lbClose = lightbox.querySelector(".lb-close");
+    function openLightbox(srcImg) {
+      lbImg.src = srcImg.src;
+      lbImg.alt = srcImg.alt || "";
+      var cap = srcImg.closest("figure") ? srcImg.closest("figure").querySelector("figcaption") : null;
+      lbCap.textContent = cap ? cap.textContent : "";
+      lbCap.hidden = !cap;
+      if (typeof lightbox.showModal === "function") lightbox.showModal();
+      else lightbox.hidden = false;
+    }
+    function closeLightbox() {
+      if (typeof lightbox.close === "function") lightbox.close();
+      else lightbox.hidden = true;
+    }
+    document.querySelectorAll("main figure img, main > p > img").forEach(function (img) {
+      if (img.closest("dialog")) return;
+      img.style.cursor = "zoom-in";
+      img.addEventListener("click", function () { openLightbox(img); });
+    });
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", function (e) {
+      // Backdrop click closes; clicks inside .lb-inner do not bubble here.
+      if (e.target === lightbox) closeLightbox();
+    });
+  }
+
+  // --- Feature 2: Paper popover -----------------------------------------
+  var PAPERS = window.PAPER_REGISTRY || {};
+  var pop = document.getElementById("cite-pop");
+  var popContent = pop ? pop.querySelector(".cp-content") : null;
+  var popClose = pop ? pop.querySelector(".cp-close") : null;
+  var popTrigger = null;
+
+  function showPopover(el) {
+    var key = el.dataset.ref;
+    var info = PAPERS[key];
+    if (!info || !pop || !popContent) return;
+    popContent.innerHTML =
+      '<div class="cp-title" id="cite-pop-title">' + escapeHtml(info.title || key) + '</div>' +
+      (info.authors
+        ? '<div class="cp-meta">' + escapeHtml(info.authors) +
+            (info.date ? ' · ' + escapeHtml(info.date) : '') +
+            (info.inst ? ' · ' + escapeHtml(info.inst) : '') + '</div>'
+        : '') +
+      (info.key ? '<div class="cp-key">' + escapeHtml(info.key) + '</div>' : '') +
+      (info.arxiv
+        ? '<a class="cp-link" href="https://arxiv.org/abs/' + encodeURIComponent(info.arxiv) +
+          '" target="_blank" rel="noopener">arXiv ' + escapeHtml(info.arxiv) + ' ↗</a>'
+        : '');
+    var r = el.getBoundingClientRect();
+    pop.hidden = false;  // unhide first so offsetHeight is measurable
+    var margin = 16;
+    var popWidth = Math.min(360, Math.max(0, window.innerWidth - margin * 2));
+    var popHeight = Math.min(pop.offsetHeight || 200, Math.max(0, window.innerHeight - margin * 2));
+    pop.style.left = Math.max(margin, Math.min(r.left, window.innerWidth - popWidth - margin)) + "px";
+    pop.style.top = Math.max(margin, Math.min(r.bottom + 8, window.innerHeight - popHeight - margin)) + "px";
+    popTrigger = el;
+    if (popClose) popClose.focus();
+  }
+  function hidePopover() {
+    if (pop) pop.hidden = true;
+    if (popTrigger) popTrigger.focus();
+    popTrigger = null;
+  }
+  document.querySelectorAll("[data-ref]").forEach(function (el) {
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "button");
+    el.addEventListener("click", function (e) { e.stopPropagation(); showPopover(el); });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showPopover(el); }
+    });
+  });
+  if (popClose) popClose.addEventListener("click", hidePopover);
+  document.addEventListener("click", function (e) {
+    if (pop && !pop.hidden && !pop.contains(e.target) && !e.target.matches("[data-ref]")) hidePopover();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && pop && !pop.hidden) hidePopover();
+  });
+
+  // --- Feature 7: Blog-mode active-H2 highlight (opt-in) ----------------
+  if (document.body.classList.contains("aris-blog")) {
+    var h2s = [].slice.call(document.querySelectorAll("main h2"));
+    if (h2s.length && typeof IntersectionObserver !== "undefined") {
+      var io2 = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) {
+            h2s.forEach(function (h) { h.classList.remove("aris-active-h2"); });
+            en.target.classList.add("aris-active-h2");
+          }
+        });
+      }, { rootMargin: "-15% 0px -75% 0px" });
+      h2s.forEach(function (h) { io2.observe(h); });
+    }
+  }
+})();
+</script>
+</body>
+</html>

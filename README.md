@@ -1,5 +1,11 @@
 # DIP-Lab
 
+[![GitHub Pages](https://img.shields.io/badge/原理指南-GitHub%20Pages-2ea44f?logo=github)](https://guts-yang.github.io/DIP-Lab/)
+
+> 📘 **实验底层原理全景指南（在线阅读）**：[https://guts-yang.github.io/DIP-Lab/](https://guts-yang.github.io/DIP-Lab/)
+>
+> 面向答辩备战的通俗原理讲解，七个实验逐层拆解数学公式与物理直觉，公式由 MathJax 渲染。Markdown 源文见 [`docs/实验原理全景指南.md`](docs/实验原理全景指南.md)。
+
 《数字图像处理》（2026）课程实验仓库，含七个实验与统一的 Streamlit 展示平台。
 
 - 学院：计算机科学与工程学院
